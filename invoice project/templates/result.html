@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Invoice Check Result</title>
+    <style>
+        body { font-family: Arial; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 700px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .result-box { padding: 20px; border-radius: 8px; margin: 15px 0; }
+        .match { background: #d4edda; border-left: 5px solid #28a745; color: #155724; }
+        .mismatch { background: #f8d7da; border-left: 5px solid #dc3545; color: #721c24; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #f5f5f5; font-weight: bold; }
+        .detail-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #ddd; }
+        .label { font-weight: bold; }
+        .amount { text-align: right; min-width: 100px; }
+        .total-row { font-weight: bold; font-size: 16px; background: #f0f0f0; }
+        button { padding: 10px 20px; background: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; margin-right: 10px; margin-top: 10px; }
+        button:hover { background: #45a049; }
+        a { color: #4CAF50; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Invoice Validation Result</h1>
+        
+        <div class="result-box {% if 'MATCH' in status %}match{% else %}mismatch{% endif %}">
+            <h2 style="margin: 0;">{{ status }}</h2>
+            <p style="margin: 5px 0;">Company: <strong>{{ company }}</strong> | Mode: <strong>{{ mode }}</strong></p>
+        </div>
+
+        <div style="background: #f9f9f9; padding: 15px; border-radius: 5px;">
+            <h3>Calculation Breakdown:</h3>
+            
+            <div class="detail-row">
+                <span class="label">Weight:</span>
+                <span class="amount">{{ "%.2f"|format(weight) }} KG</span>
+            </div>
+            
+            <div class="detail-row">
+                <span class="label">Base Freight (₹/KG rate):</span>
+                <span class="amount">₹{{ "%.2f"|format(base_freight) }}</span>
+            </div>
+            
+            {% if fuel_surcharge > 0 %}
+            <div class="detail-row">
+                <span class="label">Fuel Surcharge (10%):</span>
+                <span class="amount">₹{{ "%.2f"|format(fuel_surcharge) }}</span>
+            </div>
+            {% endif %}
+            
+            {% if state_surcharge > 0 %}
+            <div class="detail-row">
+                <span class="label">State Surcharge:</span>
+                <span class="amount">₹{{ "%.2f"|format(state_surcharge) }}</span>
+            </div>
+            {% endif %}
+            
+            {% if value_surcharge > 0 %}
+            <div class="detail-row">
+                <span class="label">Value Surcharge (0.1%):</span>
+                <span class="amount">₹{{ "%.2f"|format(value_surcharge) }}</span>
+            </div>
+            {% endif %}
+            
+            <div class="detail-row total-row">
+                <span>Subtotal:</span>
+                <span class="amount">₹{{ "%.2f"|format(base_freight + fuel_surcharge + state_surcharge + value_surcharge) }}</span>
+            </div>
+            
+            <div class="detail-row">
+                <span class="label">GST (18%):</span>
+                <span class="amount">₹{{ "%.2f"|format(gst) }}</span>
+            </div>
+            
+            <div class="detail-row total-row" style="background: #e8f5e9; border: 2px solid #4CAF50;">
+                <span>EXPECTED TOTAL:</span>
+                <span class="amount">₹{{ "%.2f"|format(expected) }}</span>
+            </div>
+            
+            <div class="detail-row total-row" style="background: #fff3e0; border: 2px solid #ff9800;">
+                <span>INVOICE AMOUNT:</span>
+                <span class="amount">₹{{ "%.2f"|format(invoice_amount) }}</span>
+            </div>
+            
+            {% if difference > 0.01 %}
+            <div class="detail-row total-row" style="background: #ffebee; border: 2px solid #f44336; color: #c62828;">
+                <span>DIFFERENCE:</span>
+                <span class="amount">₹{{ "%.2f"|format(difference) }}</span>
+            </div>
+            {% endif %}
+        </div>
+
+        <div style="margin-top: 20px;">
+            <button onclick="window.print()">🖨 Print</button>
+            <a href="/" style="display: inline-block; padding: 10px 20px; background: #4CAF50; color: white; text-decoration: none; border-radius: 5px;">← Back to Check</a>
+            <a href="/history" style="display: inline-block; padding: 10px 20px; background: #2196F3; color: white; text-decoration: none; border-radius: 5px;">View History →</a>
+        </div>
+    </div>
+</body>
+</html>

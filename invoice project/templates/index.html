@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Invoice Validation System</title>
+    <style>
+        body { font-family: Arial; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 700px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        h2 { color: #333; }
+        form { display: flex; flex-direction: column; gap: 15px; }
+        input, select, button { padding: 10px; border: 1px solid #ddd; border-radius: 5px; font-size: 14px; }
+        button { background: #4CAF50; color: white; cursor: pointer; font-weight: bold; }
+        button:hover { background: #45a049; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab { padding: 10px 20px; cursor: pointer; border: none; background: #ddd; border-radius: 5px; }
+        .tab.active { background: #4CAF50; color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        a { color: #4CAF50; text-decoration: none; margin-top: 20px; display: inline-block; }
+        .info-box { background: #f0f8ff; padding: 10px; border-left: 4px solid #4CAF50; margin: 10px 0; }
+        label { font-weight: bold; color: #333; display: block; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📋 Invoice Validation System</h1>
+        
+        <div class="tabs">
+            <button class="tab active" onclick="showTab('single')">Single Check</button>
+            <button class="tab" onclick="showTab('zone')">Zone Calculator</button>
+            <button class="tab" onclick="showTab('bulk')">Bulk Upload</button>
+            <button class="tab" onclick="showTab('history')">History</button>
+        </div>
+
+        <!-- Single Invoice Check -->
+        <div id="single" class="tab-content active">
+            <h2>✓ Single Invoice Check</h2>
+            <div class="info-box">
+                <strong>SAFEXPRESS Agreement Terms:</strong><br>
+                • Base Freight: ₹6-15/kg (depends on Mode)<br>
+                • Fuel Surcharge: 10% of base freight<br>
+                • State Surcharge: As per agreement<br>
+                • Value Surcharge: 0.1% of declared value<br>
+                • GST: 18%<br>
+                • Min Freight: ₹500
+            </div>
+            
+            <form action="/check" method="post" enctype="multipart/form-data">
+                <label>Company:</label>
+                <select name="company" id="company" required onchange="loadModes()">
+                    <option value="">Select Company</option>
+                </select>
+
+                <label>Mode (Shipping Method):</label>
+                <select name="mode" id="mode" required>
+                    <option value="">Select Mode</option>
+                </select>
+
+                <label>Weight (KG):</label>
+                <input type="number" name="weight_kg" step="0.1" min="1" required>
+
+                <label>Declared Value (₹) [Optional]:</label>
+                <input type="number" name="declared_value" step="0.01" min="0" value="0">
+
+                <label>State [Optional]:</label>
+                <input type="text" name="state" placeholder="e.g., Kerala, Assam, etc.">
+
+                <label>Invoice Amount (₹):</label>
+                <input type="number" name="invoice_amount" step="0.01" required>
+
+                <label>Or upload invoice document (PDF/Image/TXT):</label>
+                <input type="file" name="invoice_file" accept=".pdf, .png, .jpg, .jpeg, .tiff, .txt">
+
+                <small>If you upload a document, leave the Invoice Amount blank and click "Upload & Check" below.</small>
+                <div style="display:flex; gap:10px;">
+                    <button type="submit">Check Invoice ✓</button>
+                    <button type="button" onclick="submitFileCheck()">Upload & Check Document</button>
+                </div>
+            </form>
+
+            <form id="fileForm" action="/check-file" method="post" enctype="multipart/form-data" style="display:none;">
+                <input id="file_company" name="company">
+                <input id="file_mode" name="mode">
+                <input id="file_weight" name="weight_kg">
+                <input id="file_declared" name="declared_value">
+                <input id="file_state" name="state">
+                <input id="file_file" type="file" name="file">
+            </form>
+        </div>
+
+        <!-- Zone-Based Cost Calculator -->
+        <div id="zone" class="tab-content">
+            <h2>🗺️ Zone-Based Cost Calculator</h2>
+            <div class="info-box">
+                <strong>SAFEXPRESS All India Zone Matrix:</strong><br>
+                Based on ANNEXURE 2 - Automatically determines freight mode from source/destination states<br>
+                • Volume Conversion: 1 CBM = 250 KG (whichever is higher is charged)<br>
+                • 9 Zones Across India<br>
+                • Includes all surcharges & GST
+            </div>
+            
+            <form action="/calculate-zone-cost" method="post">
+                <label>Source State:</label>
+                <select name="source_state" id="source_state" required onchange="updateZoneDisplay()">
+                    <option value="">Select Source State</option>
+                </select>
+
+                <label>Destination State:</label>
+                <select name="dest_state" id="dest_state" required onchange="updateZoneDisplay()">
+                    <option value="">Select Destination State</option>
+                </select>
+
+                <div id="zoneDisplay" style="background:#fff9e6; padding:10px; border-radius:5px; margin:10px 0; display:none;">
+                    <small><strong>Route:</strong> <span id="routeText"></span></small>
+                </div>
+
+                <label>Weight (KG):</label>
+                <input type="number" name="weight_kg" step="0.1" min="1" required>
+
+                <label>Volume (Cubic Meters):</label>
+                <input type="number" name="volume_cbm" step="0.01" min="0" value="0">
+
+                <label>Declared Value (₹) [Optional]:</label>
+                <input type="number" name="declared_value" step="0.01" min="0" value="0">
+
+                <button type="submit">Calculate Cost 📊</button>
+            </form>
+        </div>
+
+        <!-- Bulk Upload -->
+        <div id="bulk" class="tab-content">
+            <h2>📤 Bulk Invoice Check</h2>
+            <div class="info-box">
+                <strong>🎯 Upload ANY File Type:</strong><br>
+                ✅ CSV, Excel, JSON, Text<br>
+                ✅ PDF, Images (PNG, JPG, etc.)<br>
+                ✅ Word, Numbers, or any other format<br>
+                <br>
+                <strong>ℹ️ What System Looks For:</strong><br>
+                Numbers in format: Weight(KG), Invoice Amount, Declared Value<br>
+                <strong>Example:</strong> 10, 590, 5000
+            </div>
+            
+            <form action="/bulk-check" method="post" enctype="multipart/form-data">
+                <label>Company:</label>
+                <select name="company" id="bulkCompany" required onchange="loadBulkModes()">
+                    <option value="">Select Company</option>
+                </select>
+
+                <label>Mode:</label>
+                <select name="mode" id="bulkMode" required>
+                    <option value="">Select Mode</option>
+                </select>
+
+                <label>📎 Upload Any File:</label>
+                <input type="file" name="file" required>
+                <small style="color: #666; display: block; margin-top: 5px;">💡 System will automatically detect and parse the file format</small>
+
+                <button type="submit">Check Bulk Invoices 📊</button>
+            </form>
+            
+            <div style="background: #f0f8ff; padding: 10px; border-radius: 5px; margin-top: 15px; border-left: 4px solid #2196F3;">
+                <small><strong>📝 File Format Guide:</strong><br>
+                The system intelligently extracts invoice data from any file format.<br>
+                Just make sure it contains Weight, Invoice Amount, and optionally Declared Value.</small>
+            </div>
+        </div>
+
+        <!-- History -->
+        <div id="history" class="tab-content">
+            <h2>📜 Validation History</h2>
+            <p>View last 100 validations performed:</p>
+            <a href="/history">View Full History →</a>
+        </div>
+    </div>
+
+    <script>
+        // Load companies
+        fetch('/api/companies')
+            .then(r => r.json())
+            .then(companies => {
+                const selects = document.querySelectorAll('select[name="company"]');
+                selects.forEach(select => {
+                    companies.forEach(company => {
+                        const option = document.createElement('option');
+                        option.value = company;
+                        option.text = company;
+                        select.appendChild(option);
+                    });
+                });
+            });
+
+        // Load states for zone calculator
+        fetch('/api/states')
+            .then(r => r.json())
+            .then(states => {
+                const srcSelect = document.getElementById('source_state');
+                const dstSelect = document.getElementById('dest_state');
+                states.forEach(state => {
+                    const opt1 = document.createElement('option');
+                    opt1.value = state;
+                    opt1.text = state;
+                    srcSelect.appendChild(opt1);
+                    
+                    const opt2 = document.createElement('option');
+                    opt2.value = state;
+                    opt2.text = state;
+                    dstSelect.appendChild(opt2);
+                });
+            });
+
+        // Update zone display to show which zones and mode will be used
+        function updateZoneDisplay() {
+            const src = document.getElementById('source_state').value;
+            const dst = document.getElementById('dest_state').value;
+            const display = document.getElementById('zoneDisplay');
+            if (src && dst) {
+                display.style.display = 'block';
+                document.getElementById('routeText').textContent = src + ' → ' + dst + ' (mode will be auto-determined)';
+            } else {
+                display.style.display = 'none';
+            }
+        }
+
+        // Load shipping modes for company
+        function loadModes() {
+            const company = document.getElementById('company').value;
+            if (!company) return;
+            
+            fetch(`/api/modes/${company}`)
+                .then(r => r.json())
+                .then(modes => {
+                    const select = document.getElementById('mode');
+                    select.innerHTML = '<option value="">Select Mode</option>';
+                    modes.forEach(mode => {
+                        const option = document.createElement('option');
+                        option.value = mode;
+                        option.text = mode;
+                        select.appendChild(option);
+                    });
+                });
+        }
+
+        function loadBulkModes() {
+            const company = document.getElementById('bulkCompany').value;
+            if (!company) return;
+            
+            fetch(`/api/modes/${company}`)
+                .then(r => r.json())
+                .then(modes => {
+                    const select = document.getElementById('bulkMode');
+                    select.innerHTML = '<option value="">Select Mode</option>';
+                    modes.forEach(mode => {
+                        const option = document.createElement('option');
+                        option.value = mode;
+                        option.text = mode;
+                        select.appendChild(option);
+                    });
+                });
+        }
+
+        function submitFileCheck() {
+            // copy values from visible form into hidden file form and submit
+            const company = document.querySelector('select[name="company"]').value;
+            const mode = document.querySelector('select[name="mode"]').value;
+            const weight = document.querySelector('input[name="weight_kg"]').value;
+            const declared = document.querySelector('input[name="declared_value"]').value;
+            const state = document.querySelector('input[name="state"]').value;
+            const fileInput = document.querySelector('input[name="invoice_file"]');
+            if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+                alert('Please choose a file to upload');
+                return;
+            }
+
+            const fileForm = document.getElementById('fileForm');
+            document.getElementById('file_company').value = company;
+            document.getElementById('file_mode').value = mode;
+            document.getElementById('file_weight').value = weight;
+            document.getElementById('file_declared').value = declared;
+            document.getElementById('file_state').value = state;
+
+            const hiddenFile = document.getElementById('file_file');
+            hiddenFile.files = fileInput.files;
+            // submit
+            fileForm.submit();
+        }
+
+        // Tab switching
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+</html>

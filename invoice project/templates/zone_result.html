@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Zone Cost Calculation Result</title>
+    <style>
+        body { font-family: Arial; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 750px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        h1 { color: #333; }
+        .zone-box { background: #e8f5e9; padding: 15px; border-left: 5px solid #4CAF50; margin: 15px 0; border-radius: 5px; }
+        .detail-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+        .label { font-weight: bold; color: #555; }
+        .amount { text-align: right; min-width: 120px; font-family: monospace; }
+        .header-row { font-size: 14px; color: #666; padding: 5px 0; }
+        .total-section { background: #f9f9f9; padding: 15px; margin-top: 20px; border-radius: 5px; }
+        .total-row { font-weight: bold; font-size: 16px; background: #e8f5e9; padding: 10px; border-radius: 5px; margin-bottom: 10px; }
+        button { padding: 10px 20px; background: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer; margin-right: 10px; margin-top: 10px; }
+        button:hover { background: #45a049; }
+        a { color: #4CAF50; text-decoration: none; display: inline-block; padding: 10px 20px; background: #f0f0f0; border-radius: 5px; margin-top: 10px; margin-right: 10px; }
+        a:hover { background: #e0e0e0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Zone-Based Freight Cost</h1>
+        
+        <!-- Route & Zone Info -->
+        <div class="zone-box">
+            <h3 style="margin-top: 0;">Route Information</h3>
+            <div class="detail-row">
+                <span class="label">Source State:</span>
+                <span>{{ result['source_state'] }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="label">Source Zone:</span>
+                <span><strong>{{ result['source_zone'] }}</strong></span>
+            </div>
+            <div class="detail-row">
+                <span class="label">Destination State:</span>
+                <span>{{ result['dest_state'] }}</span>
+            </div>
+            <div class="detail-row">
+                <span class="label">Destination Zone:</span>
+                <span><strong>{{ result['dest_zone'] }}</strong></span>
+            </div>
+            <div class="detail-row">
+                <span class="label">Determined Freight Mode:</span>
+                <span><strong style="color: #2196F3;">{{ result['mode'] }}</strong></span>
+            </div>
+        </div>
+
+        <!-- Weight Calculation -->
+        <div style="background: #f0f8ff; padding: 15px; border-left: 5px solid #2196F3; margin: 15px 0; border-radius: 5px;">
+            <h3 style="margin-top: 0;">Weight & Volume</h3>
+            <div class="detail-row">
+                <span class="label">Actual Weight:</span>
+                <span class="amount">{{ "%.2f"|format(result['weight_kg']) }} KG</span>
+            </div>
+            <div class="detail-row">
+                <span class="label">Volume:</span>
+                <span class="amount">{{ "%.2f"|format(result['volume_cbm']) }} CBM</span>
+            </div>
+            <div class="detail-row">
+                <span class="label">Volumetric Weight (1 CBM = 250 KG):</span>
+                <span class="amount">{{ "%.2f"|format(result['volumetric_weight']) }} KG</span>
+            </div>
+            <div class="detail-row total-row">
+                <span>Chargeable Weight (Max):</span>
+                <span class="amount">{{ "%.2f"|format(result['chargeable_weight']) }} KG</span>
+            </div>
+        </div>
+
+        <!-- Cost Breakdown -->
+        <div class="total-section">
+            <h3 style="margin-top: 0;">Cost Breakdown</h3>
+            
+            <div class="detail-row">
+                <span class="label">Base Freight (@₹{{ "%.2f"|format(result.base_freight / result.chargeable_weight) }}/KG):</span>
+                <span class="amount">₹{{ "%.2f"|format(result['base_freight']) }}</span>
+            </div>
+            
+            {% if result['fuel_surcharge'] > 0 %}
+            <div class="detail-row">
+                <span class="label">Fuel Surcharge (10%):</span>
+                <span class="amount">₹{{ "%.2f"|format(result['fuel_surcharge']) }}</span>
+            </div>
+            {% endif %}
+            
+            {% if result['value_surcharge'] > 0 %}
+            <div class="detail-row">
+                <span class="label">Value Surcharge (0.1%):</span>
+                <span class="amount">₹{{ "%.2f"|format(result['value_surcharge']) }}</span>
+            </div>
+            {% endif %}
+            
+            <div class="detail-row" style="border-top: 2px solid #ddd; padding-top: 10px; font-weight: bold;">
+                <span>Subtotal:</span>
+                <span class="amount">₹{{ "%.2f"|format(result.base_freight + result.fuel_surcharge + result.value_surcharge) }}</span>
+            </div>
+            
+            <div class="detail-row">
+                <span class="label">GST (18%):</span>
+                <span class="amount">₹{{ "%.2f"|format(result['gst']) }}</span>
+            </div>
+            
+            <div class="total-row">
+                <span>💰 TOTAL FREIGHT COST:</span>
+                <span class="amount">₹{{ "%.2f"|format(result['expected']) }}</span>
+            </div>
+        </div>
+
+        <div style="margin-top: 20px;">
+            <button onclick="window.print()">🖨 Print</button>
+            <a href="/">← New Calculation</a>
+            <a href="/history">View History →</a>
+        </div>
+    </div>
+</body>
+</html>

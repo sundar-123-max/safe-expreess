@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Bulk Validation Results</title>
+    <style>
+        body { font-family: Arial; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        h1 { color: #333; }
+        .summary { background: #e7f3ff; padding: 15px; border-radius: 5px; margin-bottom: 20px; }
+        .summary-row { display: flex; justify-content: space-around; margin-top: 10px; }
+        .summary-item { text-align: center; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 12px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: #4CAF50; color: white; }
+        tr:hover { background: #f5f5f5; }
+        .match { color: green; font-weight: bold; }
+        .mismatch { color: red; font-weight: bold; }
+        .amount { text-align: right; }
+        a { color: #4CAF50; text-decoration: none; margin-top: 20px; display: inline-block; margin-right: 15px; }
+        button { padding: 10px 20px; background: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Bulk Validation Report</h1>
+        
+        <div class="summary">
+            <h3 style="margin: 0;">Company: <strong>{{ company }}</strong> | Mode: <strong>{{ mode }}</strong></h3>
+            <div class="summary-row">
+                <div class="summary-item">
+                    <div style="font-size: 20px; font-weight: bold;">{{ total }}</div>
+                    <div>Total Invoices</div>
+                </div>
+                <div class="summary-item">
+                    <div style="font-size: 20px; font-weight: bold; color: green;">
+                        {{ results|selectattr('status', 'equalto', '✅ MATCH')|list|length }}
+                    </div>
+                    <div>Matches ✅</div>
+                </div>
+                <div class="summary-item">
+                    <div style="font-size: 20px; font-weight: bold; color: red;">
+                        {{ results|selectattr('status', 'equalto', '❌ MISMATCH')|list|length }}
+                    </div>
+                    <div>Mismatches ❌</div>
+                </div>
+            </div>
+        </div>
+
+        <table>
+            <tr>
+                <th>#</th>
+                <th>Weight (KG)</th>
+                <th>Base Freight (₹)</th>
+                <th>Fuel Surcharge (₹)</th>
+                <th>Value Surcharge (₹)</th>
+                <th>GST (₹)</th>
+                <th>Expected (₹)</th>
+                <th>Invoice (₹)</th>
+                <th>Difference (₹)</th>
+                <th>Status</th>
+            </tr>
+            {% for result in results %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ "%.2f"|format(result.weight) }}</td>
+                <td class="amount">{{ "%.2f"|format(result.base_freight) }}</td>
+                <td class="amount">{{ "%.2f"|format(result.fuel_surcharge) }}</td>
+                <td class="amount">{{ "%.2f"|format(result.value_surcharge) }}</td>
+                <td class="amount">{{ "%.2f"|format(result.gst) }}</td>
+                <td class="amount" style="background: #e8f5e9;"><strong>{{ "%.2f"|format(result.expected) }}</strong></td>
+                <td class="amount" style="background: #fff3e0;"><strong>{{ "%.2f"|format(result.invoice) }}</strong></td>
+                <td class="amount {% if result.difference == 0 %}match{% else %}mismatch{% endif %}">
+                    {{ "%.2f"|format(result.difference) }}
+                </td>
+                <td class="{% if 'MATCH' in result.status %}match{% else %}mismatch{% endif %}">
+                    {{ result.status }}
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+
+        <div style="margin-top: 20px;">
+            <button onclick="window.print()">🖨 Print Report</button>
+            <a href="/">← Back</a>
+            <a href="/history">View Full History →</a>
+        </div>
+    </div>
+</body>
+</html>
